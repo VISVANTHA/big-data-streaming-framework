@@ -15,7 +15,7 @@ import streaming.EventProducer;
 public class StreamManagerTest {
     @Test
     public void pipelineFiltersTransformsAggregatesAndCheckpoints() throws Exception {
-        StreamConfiguration config = StreamConfiguration.load("config/streaming.properties");
+        StreamConfiguration config = StreamConfiguration.load(TestPaths.path("config/streaming.properties"));
         config.setBranch("Java_FE8_BE11");
         File checkpoint = new File(config.getCheckpointDir(), "stream.checkpoint");
         if (checkpoint.exists()) {
@@ -24,7 +24,7 @@ public class StreamManagerTest {
 
         StreamManager manager = new StreamManager(config);
         manager.start();
-        int accepted = manager.runSamplePipeline("fixtures/sample/input-events.json");
+        int accepted = manager.runSamplePipeline(TestPaths.path("fixtures/sample/input-events.json"));
         Assert.assertEquals(5, accepted);
         Assert.assertEquals(3L, manager.getMetrics().getEventsProcessed());
         Assert.assertEquals(2L, manager.getMetrics().getFilteredEvents());
@@ -49,7 +49,7 @@ public class StreamManagerTest {
 
     @Test
     public void retryThenDeadLetterOnPermanentFailure() throws Exception {
-        StreamConfiguration config = StreamConfiguration.load("config/streaming.properties");
+        StreamConfiguration config = StreamConfiguration.load(TestPaths.path("config/streaming.properties"));
         StreamManager manager = new StreamManager(config);
         manager.start();
         manager.getProcessor().enableForcePermanentFail();
@@ -62,10 +62,10 @@ public class StreamManagerTest {
 
     @Test
     public void checkpointRestoreContinuesState() throws Exception {
-        StreamConfiguration config = StreamConfiguration.load("config/streaming.properties");
+        StreamConfiguration config = StreamConfiguration.load(TestPaths.path("config/streaming.properties"));
         StreamManager first = new StreamManager(config);
         first.start();
-        first.runSamplePipeline("fixtures/sample/input-events.json");
+        first.runSamplePipeline(TestPaths.path("fixtures/sample/input-events.json"));
         String lastId = first.getStreamState().getLastProcessedEventId();
         long seq = first.getStreamState().getLastSequence();
 
