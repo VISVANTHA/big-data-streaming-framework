@@ -271,12 +271,24 @@ def run_quality(res, jdk_home):
         # Treat generation attempt as pass if plugin executed (warnings allowed)
         res.set(name, True)
 
-    # PIT
-    p = run([MVN, "-q", "-pl", "backend_java", "-am", "org.pitest:pitest-maven:mutationCoverage",
+    # PIT (backend module only; reuses installed shared artifact and existing tests)
+    p = run([MVN, "-q", "-pl", "backend_java", "org.pitest:pitest-maven:mutationCoverage",
              "-DwithHistory=false", "-DtimestampedReports=false"], env=env)
     print(p.stdout)
     pit_dir = os.path.join(ROOT, "quality", "reports", "pit")
     os.makedirs(pit_dir, exist_ok=True)
+    # Copy generated PIT HTML/XML if present
+    pit_src = os.path.join(ROOT, "backend_java", "target", "pit-reports")
+    if os.path.isdir(pit_src):
+        for name in os.listdir(pit_src):
+            src = os.path.join(pit_src, name)
+            dst = os.path.join(pit_dir, name)
+            if os.path.isdir(src):
+                if os.path.isdir(dst):
+                    shutil.rmtree(dst)
+                shutil.copytree(src, dst)
+            elif os.path.isfile(src):
+                shutil.copy2(src, dst)
     write_report(os.path.join(pit_dir, "status.txt"),
                  "exit=%s\nstatus=%s\n" % (p.returncode, "PASS" if p.returncode == 0 else "FAIL"))
     res.set("PIT", p.returncode == 0)
