@@ -100,6 +100,13 @@ public class StreamingApi {
 
     private class StartHandler implements HttpHandler {
         public void handle(HttpExchange exchange) throws IOException {
+            if ("OPTIONS".equalsIgnoreCase(exchange.getRequestMethod())) {
+                exchange.getResponseHeaders().add("Access-Control-Allow-Origin", "*");
+                exchange.getResponseHeaders().add("Access-Control-Allow-Methods", "GET,POST,OPTIONS");
+                exchange.sendResponseHeaders(204, -1);
+                exchange.close();
+                return;
+            }
             streamManager.start();
             JSONObject json = new JSONObject();
             json.put("status", "started");
