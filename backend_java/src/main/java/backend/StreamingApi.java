@@ -1,5 +1,6 @@
 package backend;
 
+import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -125,12 +126,29 @@ public class StreamingApi {
 
     private class RunSampleHandler implements HttpHandler {
         public void handle(HttpExchange exchange) throws IOException {
-            int accepted = streamManager.runSamplePipeline("data/sample-events.json");
+            File sample = resolveSampleEvents();
+            int accepted = streamManager.runSamplePipeline(sample.getPath());
             JSONObject json = new JSONObject();
             json.put("accepted", accepted);
             json.put("metrics", streamManager.getMetrics().toJson());
             json.put("results", streamManager.getStreamOutput().toJsonArray());
             writeJson(exchange, 200, json);
         }
+    }
+
+    private static File resolveSampleEvents() {
+        File direct = new File("data/sample-events.json");
+        if (direct.isFile()) {
+            return direct.getAbsoluteFile();
+        }
+        File dir = new File(System.getProperty("user.dir")).getAbsoluteFile();
+        while (dir != null) {
+            File candidate = new File(dir, "data/sample-events.json");
+            if (candidate.isFile()) {
+                return candidate;
+            }
+            dir = dir.getParentFile();
+        }
+        return direct.getAbsoluteFile();
     }
 }
