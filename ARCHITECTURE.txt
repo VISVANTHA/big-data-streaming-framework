@@ -1,0 +1,28 @@
+JAVA BIG DATA STREAMING FRAMEWORK
+=================================
+
+USER
+  -> Streaming Dashboard (frontend_java HTML UI)
+  -> Frontend Java HTTP client
+  -> Backend API (backend_java)
+  -> Stream Manager
+  -> Event Ingestion + Validation
+  -> In-memory partitioned broker
+  -> Stream Processor (filter -> transform -> aggregate -> window)
+  -> Stream State + Checkpoint
+  -> Stream Output + Metrics
+  -> Dashboard
+
+Error path:
+  Invalid event / exhausted retries -> DeadLetterHandler
+
+Modules:
+  shared/           common models
+  frontend_java/    dashboard + client
+  backend_java/     API + orchestration
+  streaming/        pipeline components (compiled into backend)
+  partitioning/     partition router/manager
+  state/            stream state + checkpoint
+  errors/           retry + dead letter
+  output/           processed results
+  quality/          shared analysis tools and reports

@@ -1,0 +1,14 @@
+target/
+data/checkpoints/
+quality/reports/**/*
+!quality/reports/**/.gitkeep
+.idea/
+*.iml
+*.class
+*.log
+.classpath
+.project
+.settings/
+__pycache__/
+*.pyc
+.DS_Store

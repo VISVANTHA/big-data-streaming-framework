@@ -1,0 +1,10 @@
+{
+  "accepted_valid_events": 5,
+  "filtered_non_purchase": 2,
+  "processed_purchase_events": 3,
+  "purchase_total_value": 225.5,
+  "groups": {
+    "customer-001": {"count": 2, "sum": 150.5},
+    "customer-002": {"count": 1, "sum": 75.0}
+  }
+}

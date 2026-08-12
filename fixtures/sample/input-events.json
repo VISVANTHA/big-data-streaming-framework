@@ -1,0 +1,7 @@
+[
+  {"id": "event-001", "type": "purchase", "timestamp": "2026-01-01T10:00:00Z", "key": "customer-001", "value": 100},
+  {"id": "event-002", "type": "login", "timestamp": "2026-01-01T10:00:05Z", "key": "customer-002", "value": 0},
+  {"id": "event-003", "type": "purchase", "timestamp": "2026-01-01T10:00:10Z", "key": "customer-001", "value": 50.5},
+  {"id": "event-004", "type": "page_view", "timestamp": "2026-01-01T10:00:15Z", "key": "customer-003", "value": 1},
+  {"id": "event-005", "type": "purchase", "timestamp": "2026-01-01T10:00:20Z", "key": "customer-002", "value": 75}
+]
