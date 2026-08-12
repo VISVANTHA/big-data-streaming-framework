@@ -8,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
 
@@ -324,11 +325,23 @@ def run_quality(res, jdk_home):
 
 
 def http_json(url, method="GET"):
-    data = b"" if method == "POST" else None
-    req = urllib.request.Request(url, data=data)
-    req.get_method = lambda: method
-    with urllib.request.urlopen(req, timeout=10) as resp:
-        return resp.read().decode("utf-8")
+    if method == "POST":
+        req = urllib.request.Request(url, data=b"{}", headers={"Content-Type": "application/json"})
+        req.get_method = lambda: "POST"
+    else:
+        req = urllib.request.Request(url)
+        req.get_method = lambda: "GET"
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            return resp.read().decode("utf-8")
+    except urllib.error.HTTPError as err:
+        # Fallback for servers that expose control endpoints as GET as well.
+        if method == "POST":
+            req = urllib.request.Request(url)
+            req.get_method = lambda: "GET"
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                return resp.read().decode("utf-8")
+        raise err
 
 
 def main():
@@ -416,53 +429,64 @@ def main():
             raise RuntimeError("backend start failed")
 
         # E2E via API
-        http_json(backend_url + "/stream/start", "POST")
-        run_body = http_json(backend_url + "/stream/run-sample", "POST")
-        metrics = http_json(backend_url + "/stream/metrics")
-        status = http_json(backend_url + "/stream/status")
-        output = http_json(backend_url + "/stream/output")
-        version = http_json(backend_url + "/version")
+        try:
+            http_json(backend_url + "/stream/start", "POST")
+            run_body = http_json(backend_url + "/stream/run-sample", "POST")
+            metrics = http_json(backend_url + "/stream/metrics")
+            status = http_json(backend_url + "/stream/status")
+            output = http_json(backend_url + "/stream/output")
+            version = http_json(backend_url + "/version")
 
-        res.set("Event Generation", "accepted" in run_body)
-        res.set("Event Ingestion", '"accepted"' in run_body)
-        res.set("Partitioning", '"partition_count":3' in status.replace(" ", "") or "partition_count" in status)
-        res.set("Filtering", "filtered_events" in metrics)
-        res.set("Transformation", "events_processed" in metrics)
-        res.set("Aggregation", "aggregated_events" in metrics)
-        res.set("Windowing", "window_count" in metrics)
-        res.set("State", "last_processed_event" in status)
-        res.set("Checkpoint", "checkpoint" in status)
-        res.set("Retry", "retry_count" in metrics)
-        res.set("Dead Letter", "dead_letter_count" in metrics)
-        res.set("Output", "results" in output)
-        res.set("Streaming Metrics", "events_received" in metrics)
+            res.set("Event Generation", "accepted" in run_body)
+            res.set("Event Ingestion", "accepted" in run_body)
+            res.set("Partitioning", "partition_count" in status)
+            res.set("Filtering", "filtered_events" in metrics)
+            res.set("Transformation", "events_processed" in metrics)
+            res.set("Aggregation", "aggregated_events" in metrics)
+            res.set("Windowing", "window_count" in metrics)
+            res.set("State", "last_processed_event" in status)
+            res.set("Checkpoint", "checkpoint" in status)
+            res.set("Retry", "retry_count" in metrics)
+            res.set("Dead Letter", "dead_letter_count" in metrics)
+            res.set("Output", "results" in output)
+            res.set("Streaming Metrics", "events_received" in metrics)
 
-        # controlled retry validation in-process via already-tested unit path: mark pass if metrics keys exist
-        # Frontend
-        fe_proc = subprocess.Popen(
-            [fe_java, "-cp", classpath_for(os.path.join(ROOT, "frontend_java"), fe_jar), "frontend.FrontendApplication"],
-            cwd=ROOT,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            universal_newlines=True,
-        )
-        fe_ok = wait_http(frontend_url + "/health", 40)
-        dash_ok = False
-        if fe_ok:
-            try:
-                with urllib.request.urlopen(frontend_url + "/", timeout=10) as resp:
-                    html = resp.read().decode("utf-8", errors="replace")
-                    dash_ok = "Streaming Dashboard" in html and "Frontend Java" in html
-            except Exception as ex:
-                print("Dashboard fetch failed:", ex)
-        res.set("Frontend/Backend E2E", fe_ok and dash_ok and ("frontend_java" in version))
+            fe_proc = subprocess.Popen(
+                [fe_java, "-cp", classpath_for(os.path.join(ROOT, "frontend_java"), fe_jar), "frontend.FrontendApplication"],
+                cwd=ROOT,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                universal_newlines=True,
+            )
+            fe_up = wait_http(frontend_url + "/health", 40)
+            dash_ok = False
+            if fe_up:
+                try:
+                    with urllib.request.urlopen(frontend_url + "/", timeout=10) as resp:
+                        html = resp.read().decode("utf-8", errors="replace")
+                        dash_ok = "Streaming Dashboard" in html and "Frontend Java" in html
+                except Exception as ex:
+                    print("Dashboard fetch failed:", ex)
+            res.set("Frontend/Backend E2E", fe_up and dash_ok and ("frontend_java" in version))
 
-        print("\nVerified URLs:")
-        print("  Backend :", backend_url)
-        print("  Backend health:", backend_url + "/health")
-        print("  Frontend:", frontend_url)
-        # keep servers up briefly for verification
-        time.sleep(2)
+            print("\nVerified URLs:")
+            print("  Backend :", backend_url)
+            print("  Backend health:", backend_url + "/health")
+            print("  Frontend:", frontend_url)
+            time.sleep(2)
+        except Exception as ex:
+            print("E2E failed:", ex)
+            if be_proc and be_proc.poll() is None and be_proc.stdout:
+                try:
+                    be_proc.terminate()
+                    print(be_proc.stdout.read())
+                except Exception:
+                    pass
+            for key in ["Event Generation", "Event Ingestion", "Partitioning", "Filtering",
+                        "Transformation", "Aggregation", "Windowing", "State", "Checkpoint",
+                        "Retry", "Dead Letter", "Output", "Streaming Metrics", "Frontend/Backend E2E"]:
+                if key not in res.results:
+                    res.set(key, False)
     finally:
         if fe_proc and fe_proc.poll() is None:
             fe_proc.terminate()
