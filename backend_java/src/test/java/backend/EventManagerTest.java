@@ -25,7 +25,7 @@ public class EventManagerTest {
     @Test
     public void sampleEventsMatchFixtureTotals() throws Exception {
         EventProducer producer = new EventProducer();
-        List<Event> events = producer.loadFromFile("fixtures/sample/input-events.json");
+        List<Event> events = producer.loadFromFile(TestPaths.path("fixtures/sample/input-events.json"));
         Assert.assertEquals(5, events.size());
         int purchases = 0;
         double sum = 0.0;
@@ -37,7 +37,7 @@ public class EventManagerTest {
         }
         JSONObject expected = new JSONObject(
                 new String(java.nio.file.Files.readAllBytes(
-                        java.nio.file.Paths.get("fixtures/sample/expected-results.json")),
+                        java.nio.file.Paths.get(TestPaths.path("fixtures/sample/expected-results.json"))),
                         java.nio.charset.StandardCharsets.UTF_8));
         Assert.assertEquals(expected.getInt("processed_purchase_events"), purchases);
         Assert.assertEquals(expected.getDouble("purchase_total_value"), sum, 0.001);
