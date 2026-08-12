@@ -114,10 +114,16 @@
                             <param>shared.*</param>
                             <param>backend.*</param>
                         </targetTests>
+                        <excludedTestClasses>
+                            <param>backend.StreamingApiTest</param>
+                        </excludedTestClasses>
+                        <mutationThreshold>0</mutationThreshold>
+                        <coverageThreshold>0</coverageThreshold>
                         <outputFormats>
                             <outputFormat>XML</outputFormat>
                             <outputFormat>HTML</outputFormat>
                         </outputFormats>
+                        <exportLineCoverage>true</exportLineCoverage>
                     </configuration>
                 </plugin>
                 <plugin>

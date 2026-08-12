@@ -1,5 +1,6 @@
 package shared;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -23,9 +24,10 @@ public class StreamConfiguration {
     public static StreamConfiguration load(String path) throws IOException {
         StreamConfiguration config = new StreamConfiguration();
         Properties props = new Properties();
+        File configFile = new File(path).getAbsoluteFile();
         InputStream in = null;
         try {
-            in = new FileInputStream(path);
+            in = new FileInputStream(configFile);
             props.load(in);
         } finally {
             if (in != null) {
@@ -41,7 +43,13 @@ public class StreamConfiguration {
         config.frontendJava = props.getProperty("frontend.java", "8");
         config.backendJava = props.getProperty("backend.java", "11");
         config.branch = props.getProperty("branch", "Java_FE8_BE11");
-        config.checkpointDir = props.getProperty("checkpoint.dir", "data/checkpoints");
+        String checkpoint = props.getProperty("checkpoint.dir", "data/checkpoints");
+        File checkpointFile = new File(checkpoint);
+        if (!checkpointFile.isAbsolute()) {
+            File root = configFile.getParentFile() != null ? configFile.getParentFile().getParentFile() : new File(".");
+            checkpointFile = new File(root, checkpoint);
+        }
+        config.checkpointDir = checkpointFile.getPath();
         return config;
     }
 
